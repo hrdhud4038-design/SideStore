@@ -1,0 +1,38 @@
+name: Build SideStore with SideSign PR 13
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      # PR 13 의 특정 커밋만 가져옵니다 (이후에 바뀐 내용은 들어오지 않음)
+      - name: Apply SideSign PR 13
+        run: |
+          cd Dependencies/SideSign
+          git fetch origin pull/13/head
+          git checkout 8f2154754f7b8f3d86ece34a1afb14be4ca63c62
+          git log -1 --oneline
+
+      - run: brew install ldid xcbeautify
+
+      - uses: maxim-lobanov/setup-xcode@v1.7.0
+        with:
+          xcode-version: "27.2"
+
+      - name: Build
+        run: python3 scripts/ci/workflow.py build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SideStore-pr13
+          path: SideStore.ipa
